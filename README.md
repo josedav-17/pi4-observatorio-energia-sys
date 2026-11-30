@@ -66,7 +66,7 @@ python -m streamlit run dashboard/app.py
 
 El insumo de ventas debe estar en `data/insumos/ventas_enerandes_2023_2026.xlsx`. Los extractores omiten archivos Bronce existentes; use `--forzar` cuando corresponda volver a consultar la fuente. `src.transformar` ejecuta la limpieza Plata, Pandera, reporte de calidad y `dbt build`.
 
-`python -m streamlit run dashboard/app.py` inicia el dashboard en el navegador. La app consulta la base local `data/gold/observatorio.duckdb` o los archivos Parquet Oro; para usar los Parquet descargados, configure `GOLD_PARQUET_DIR` con su carpeta. El workflow publica `capa-oro-parquet` (un Parquet por tabla Oro) e `informe-hallazgos` (PDF). No se incluyen bases DuckDB ni datos Bronce/Plata en el repositorio.
+`python -m streamlit run dashboard/app.py` inicia el dashboard en el navegador. La app consulta los Parquet Oro de `data/gold/parquet/` (incluidos como snapshot para Streamlit Cloud), la base local `data/gold/observatorio.duckdb` o la carpeta indicada por `GOLD_PARQUET_DIR`. El workflow publica `capa-oro-parquet` (un Parquet por tabla Oro) e `informe-hallazgos` (PDF). No se incluyen bases DuckDB ni datos Bronce/Plata en el repositorio.
 
 ## Calidad de datos
 
