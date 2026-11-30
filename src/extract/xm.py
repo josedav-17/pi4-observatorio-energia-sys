@@ -25,7 +25,10 @@ def extraer_metrica(metrica: str, entidad: str, periodo: str, nombre: str, forza
 
     url = config.XM_URL.format(periodo=periodo)
     filas = []
-    for inicio, fin in ventanas(config.FECHA_INICIO, config.FECHA_FIN, config.XM_MAX_DIAS):
+    fecha_inicio = (
+        config.FECHA_INICIO_EMBALSES if nombre == "xm_embalses" else config.FECHA_INICIO
+    )
+    for inicio, fin in ventanas(fecha_inicio, config.FECHA_FIN, config.XM_MAX_DIAS):
         cuerpo = {
             "MetricId": metrica,
             "Entity": entidad,

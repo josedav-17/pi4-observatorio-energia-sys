@@ -1,147 +1,127 @@
-# Observatorio de Energía y Clima
+# Observatorio de Energía y Clima — EnerAndes
 
-> Proyecto Integrado IV – Integración de Información · IU Digital de Antioquia · 2026-2
+Proyecto Integrado IV · IU Digital de Antioquia · Evidencia 3 · 2026-2
 
-## 👥 Integrantes
+[![Pipeline de energía y clima](https://github.com/josedav-17/pi4-observatorio-energia-sys/actions/workflows/pipeline.yml/badge.svg)](https://github.com/josedav-17/pi4-observatorio-energia-sys/actions/workflows/pipeline.yml)
 
-| Nombre | Usuario GitHub | Rol |
-|---|---|---|
-| José David Cardona Mazo | `josedav17` | Líder técnico / Data Engineer |
+## Integrante y rotación de roles
 
-## 🎯 Objetivo
-
-Integrar datos del mercado eléctrico (XM), del clima (IDEAM y NOAA) y de ventas internas (EnerAndes) con la división político-administrativa oficial (DIVIPOLA) para analizar el comportamiento de ventas, precios, demanda y generación eléctrica ante el riesgo climático de El Niño 2026.
-
-## 🏗️ Arquitectura y flujo del pipeline
-
-```text
-Fuentes (Excel / APIs REST / SoQL / TXT)
-   │
-   ▼  [python -m src.pipeline]
-Capa Bronce (data/bronze/*.parquet) ──► Datos crudos + columnas de trazabilidad
-   │
-   ▼  [python -m src.transformar]
-Capa Plata  (data/silver/*.parquet) ──► Limpieza, homologación DIVIPOLA, Pandera y cuarentena
-   │
-   ▼  [dbt build]
-Capa Oro    (data/gold/observatorio.duckdb) ──► Modelo estrella (5 dimensiones, 3 hechos) ──► Dashboard
-```
-
-## 📦 Fuentes de datos
-
-| Fuente | Tipo / Origen | Archivo en `data/bronze/` | Cobertura y granularidad |
+| Integrante | Usuario GitHub | Semanas 1–4 | Semanas 5–7 |
 |---|---|---|---|
-| **XM – API Sinergox** | API REST (`POST`, JSON) | `xm_precio_bolsa`, `xm_demanda`, `xm_embalses`, `xm_generacion_recurso`, `xm_listado_recursos`, `xm_aportes_hidricos` | Horaria / Diaria (2024-01-01 a 2026-09-30) |
-| **IDEAM – datos.gov.co** | API Socrata (`SoQL`) | `ideam_precipitacion_diaria`, `ideam_temperatura_diaria` | Diaria por estación en Antioquia (2025-01-01 a 2026-09-30) |
-| **NOAA – Índice ONI** | Archivo de texto plano | `noaa_oni` | Trimestral móvil (1950 a 2026) |
-| **EnerAndes** | Excel interno (`ventas_enerandes_2023_2026.xlsx`) | `enerandes_ventas_2023` … `enerandes_ventas_2026` | Mensual por municipio (2023–2026) |
-| **DIVIPOLA – MinSalud** | Datos Abiertos (`pqwj-3fi4`) | `divipola_municipios` | Maestra oficial de municipios de Antioquia |
+| José David Cardona Mazo | `josedav17` | Data Engineer / líder técnico | BI Analyst / storyteller |
 
-### Notas técnicas de extracción
+El rol de semanas 1–4 corresponde al registrado en las evidencias anteriores del repositorio. La actividad individual y las contribuciones de cada periodo se registran en [`docs/bitacoras/Cardona_Jose.md`](docs/bitacoras/Cardona_Jose.md). El historial de commits y PR se consulta directamente en GitHub; no se atribuyen aquí contribuciones que no estén verificadas.
 
-* **Fuente externa propia (DIVIPOLA):** Incorporada desde [Datos Abiertos MinSalud](https://www.datos.gov.co/Salud-y-Protecci%C3%B3n-Social/MinSalud-Divipola-Municipios/pqwj-3fi4) para estandarizar códigos municipales de Antioquia (`05`). El extractor `src/extract/xm_aportes.py` (`AporEner`) consulta aportes hídricos como métrica complementaria de XM y no como fuente externa propia.
-* **Agregación en servidor (IDEAM):** Las consultas se ejecutan en ventanas semanales filtradas para Antioquia y se agregan por día y estación mediante SoQL (`avg`, `min`, `max` sobre el dataset `sbwg-7ju4` para temperatura y suma diaria para precipitación).
-* **Idempotencia y muestras:** `src.pipeline` omite archivos Parquet existentes; para volver a descargar todo se ejecuta `python -m src.pipeline --forzar`. Las muestras de las primeras 200 filas por tabla se exportan automáticamente a `data/sample/`.
+## Objetivo
 
-## 📂 Estructura del repositorio
+Integrar datos públicos del mercado eléctrico (XM), clima (IDEAM), ENSO (NOAA) y ventas de EnerAndes para observar riesgo hídrico, precio, demanda, generación y exposición comercial. El tablero y el informe describen asociaciones y escenarios estimados; no son pronósticos ni prueban causalidad.
+
+## Arquitectura
 
 ```text
-├── consultas/
-│   └── oro/                      # Consultas SQL de negocio sobre DuckDB
-├── data/
-│   ├── insumos/                  # Excel fuente de EnerAndes (manual)
-│   ├── bronze/                   # Parquets crudos (generado localmente)
-│   ├── silver/                   # Parquets limpios y cuarentena_*.parquet (generado localmente)
-│   ├── gold/                     # Base analítica observatorio.duckdb (generado localmente)
-│   └── sample/                   # Muestras CSV de las primeras 200 filas por fuente
-├── dbt/                          # Modelos SQL dimensionales y pruebas de integridad
-├── docs/
-│   ├── bitacoras/                # Seguimiento individual del desarrollo
-│   ├── diccionario_datos.md      # Definición de columnas y tipos en capa Oro
-│   ├── modelo_dimensional.md     # Diagrama ER y granularidad de hechos/dimensiones
-│   ├── perfilamiento_bronce.md   # Diagnóstico inicial de nulos, duplicados y brechas
-│   └── reporte_calidad.md        # Métricas antes/después y motivos de cuarentena (autogenerado)
-├── evidencias/                   # Capturas de ejecución y validación del entorno
-├── src/
-│   ├── extract/                  # Extractores independientes por fuente (xm, ideam, noaa, enerandes, divipola)
-│   ├── quality/                  # Contratos de validación de esquemas en Pandera
-│   ├── transform/                # Reglas de limpieza, normalización y envío a cuarentena
-│   ├── config.py                 # Rutas, URLs, ventanas de extracción y parámetros globales
-│   ├── consultar.py              # Ejecutor de consultas SQL sobre DuckDB
-│   ├── pipeline.py               # Orquestador de extracción hacia capa Bronce
-│   ├── transformar.py            # Orquestador de capa Plata, reporte de calidad y dbt build
-│   └── utils.py                  # Cliente HTTP con reintentos, paginación por ventanas y persistencia
-└── tests/                        # Pruebas unitarias (pytest)
+XM / IDEAM / NOAA / Excel EnerAndes
+             │
+             ▼
+Extracción Python → Bronce (Parquet con linaje)
+             │
+             ▼
+Limpieza Pandera → Plata (Parquet + cuarentena + reporte)
+             │
+             ▼
+dbt build → Oro (DuckDB: hechos y dimensiones)
+             ├── Dashboard interactivo Streamlit: dashboard/app.py
+             ├── Informe PDF: docs/informe_final.pdf
+             └── exportación Parquet: artefacto de GitHub Actions
 ```
 
-## ⚙️ Requisitos e instalación
+GitHub Actions ejecuta el proceso diariamente (`schedule`) y bajo demanda (`workflow_dispatch`): extracción, limpieza/calidad, `dbt build`, `pytest`, exportación Parquet y generación del informe. Las fuentes XM, IDEAM y NOAA utilizadas no requieren credenciales. `.env` permanece ignorado por Git.
 
-Requiere **Python 3.11 o superior**. En PowerShell, desde la raíz del repositorio:
+## Fuentes
+
+| Fuente | Datos usados | Uso analítico |
+|---|---|---|
+| XM Sinergox | Precio de bolsa, demanda, volumen útil de embalses, aportes, generación y catálogo de recursos | Hechos horario, diario y de generación |
+| IDEAM / Datos Abiertos | Precipitación y temperatura diaria en estaciones de Antioquia | Hecho climático diario |
+| NOAA CPC | ONI trimestral móvil | Fase ENSO y análisis descriptivo de rezagos |
+| EnerAndes | Excel mensual de ventas | Energía, valor registrado, municipio, segmento y tipo de compra |
+| DIVIPOLA | Catálogo de municipios de Antioquia | Homologación de ventas y estaciones |
+
+Las fuentes permanecen en sus granularidades originales o declaradas. La lluvia IDEAM es una aproximación por estaciones de Antioquia, no una medición agregada de cuencas hidrológicas.
+
+## Cómo ejecutar
+
+Requiere Python 3.11 o superior. En PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-```
-
-Antes de ejecutar la extracción, ubicar el insumo manual en `data/insumos/ventas_enerandes_2023_2026.xlsx`.
-
-## 🚀 Ejecución del pipeline
-
-```powershell
-# 1. Extraer fuentes a capa Bronce y generar muestras CSV
 python -m src.pipeline
-
-# 2. Ejecutar limpieza Plata, validaciones Pandera, reporte de calidad y dbt build (Oro)
 python -m src.transformar
-
-# 3. Correr consultas SQL de negocio en DuckDB
-python -m src.consultar
-
-# 4. Ejecutar suite de pruebas unitarias
 python -m pytest
+python -m src.export_gold
+python -m src.generar_informe
+python -m streamlit run dashboard/app.py
 ```
 
-> **Nota:** `src.transformar` descarga `divipola_municipios.parquet` desde Datos Abiertos si aún no existe en `data/bronze/`, valida cada tabla Plata con Pandera, guarda filas no corregibles en `data/silver/cuarentena_<fuente>.parquet`, actualiza `docs/reporte_calidad.md` y construye el modelo estrella en `data/gold/observatorio.duckdb`.
+El insumo de ventas debe estar en `data/insumos/ventas_enerandes_2023_2026.xlsx`. Los extractores omiten archivos Bronce existentes; use `--forzar` cuando corresponda volver a consultar la fuente. `src.transformar` ejecuta la limpieza Plata, Pandera, reporte de calidad y `dbt build`.
 
-## 📊 Consultas de negocio (Capa Oro)
+`python -m streamlit run dashboard/app.py` inicia el dashboard en el navegador. La app consulta los Parquet Oro de `data/gold/parquet/` (incluidos como snapshot para Streamlit Cloud), la base local `data/gold/observatorio.duckdb` o la carpeta indicada por `GOLD_PARQUET_DIR`. El workflow publica `capa-oro-parquet` (un Parquet por tabla Oro) e `informe-hallazgos` (PDF). No se incluyen bases DuckDB ni datos Bronce/Plata en el repositorio.
 
-Las consultas SQL se encuentran en [`consultas/oro/`](consultas/oro/) y se ejecutan directamente sobre las tablas dimensionales en DuckDB. Resultados de referencia de la corrida local:
+## Calidad de datos
 
-1. **Ventas mensuales por municipio** ([`01_ventas_mensuales_por_municipio.sql`](consultas/oro/01_ventas_mensuales_por_municipio.sql)): Medellín lidera la demanda mensual con `30.982.163 kWh` en agosto de 2026, seguido de junio (`30.869.312 kWh`) y julio (`30.317.940 kWh`).
-2. **Precio y demanda por hora** ([`02_precio_demanda_por_hora.sql`](consultas/oro/02_precio_demanda_por_hora.sql)): La hora 1 promedia `420,37 COP/kWh` y `8.712.276,21 kWh` de demanda sobre `1.004` observaciones diarias.
-3. **Generación por fuente energética** ([`03_generacion_por_fuente_energia.sql`](consultas/oro/03_generacion_por_fuente_energia.sql)): En 2024, la generación hidráulica (`AGUA`) suma `54.494.304.158,49 kWh`, seguida de `GAS` (`12.620.635.725,43 kWh`) y `CARBON` (`9.473.290.904,59 kWh`).
+Pandera valida esquemas y reglas durante el proceso Plata; las filas no corregibles quedan en cuarentena con motivo. dbt comprueba llaves, unicidad, valores permitidos e integridad referencial en dimensiones y hechos. Los resultados detallados de la última ejecución están en [`docs/reporte_calidad.md`](docs/reporte_calidad.md); el perfil de entrada está en [`docs/perfilamiento.md`](docs/perfilamiento.md).
 
-El detalle completo y el alcance de cada consulta están documentados en [`consultas/oro/README.md`](consultas/oro/README.md).
+Hallazgos de perfilamiento que se tratan en las transformaciones:
 
-## 📚 Documentación y entregables
+- Ventas EnerAndes contienen filas exactas duplicadas y periodos con formatos distintos; Plata elimina duplicados y normaliza fechas.
+- El catálogo XM tiene duplicados que se controlan antes de construir la dimensión de recursos.
+- IDEAM puede tener ventanas sin observaciones. Un vacío de datos no se interpreta como lluvia cero.
+- Los datos de 2026 son parciales; no deben compararse como un año completo.
 
-* **Modelo dimensional y granularidad:** [`docs/modelo_dimensional.md`](docs/modelo_dimensional.md) (`dim_fecha`, `dim_municipio`, `dim_recurso`, `dim_estacion`, `dim_enso`, `fact_ventas_mensual`, `fact_mercado_horario`, `fact_generacion_recurso`).
-* **Diccionario de datos (Capa Oro):** [`docs/diccionario_datos.md`](docs/diccionario_datos.md).
-* **Perfilamiento inicial (Capa Bronce):** [`docs/perfilamiento_bronce.md`](docs/perfilamiento_bronce.md).
-* **Reporte de calidad y cuarentenas:** [`docs/reporte_calidad.md`](docs/reporte_calidad.md).
-* **Bitácora individual:** [`docs/bitacoras/Cardona_Jose.md`](docs/bitacoras/Cardona_Jose.md).
+## Dashboard
 
-### Archivos excluidos de Git
+El dashboard se ejecuta con Streamlit desde `dashboard/app.py`, consulta la capa Oro y tiene filtros globales de fecha, municipio, segmento, tipo de compra y fase ENSO. Está organizado en seis pestañas para responder estas preguntas:
 
-Por tamaño y reproducibilidad, se ignoran `.venv/`, `data/bronze/`, `data/silver/`, `data/gold/`, `*.duckdb`, `dbt/target/` y `dbt/logs/`. Todo el almacenamiento analítico se reconstruye localmente ejecutando los scripts del pipeline.
+1. Riesgo hídrico: evolución del volumen útil y comparación disponible con episodios de El Niño.
+2. Clima → precio: lluvia, ONI, precio de bolsa y correlaciones descriptivas para rezagos de 0 a 6 meses.
+3. Matriz de generación: proporción hidráulica, térmica, solar, eólica y otras, contrastada por fase ENSO.
+4. Demanda: patrón horario, por día de semana y por mes; hora pico de demanda promedio.
+5. Impacto comercial: escenario de precio de bolsa sobre volumen contratado y concentración de energía marcada como Bolsa por municipio/segmento.
+6. Pregunta propia: relación entre volumen útil y precio de bolsa, contextualizada por fase ENSO.
 
-## 🤖 Uso de IA
+Capturas del dashboard Streamlit:
 
-Se utilizó Gemini como apoyo para estructurar la guía de evidencias relevantes del proyecto según los requerimientos de la entrega, con el fin de priorizar las capturas técnicas clave y mantener la documentación clara y concisa.
+![Evolución del volumen útil de embalses](docs/dashboard.png)
 
-## 📸 Evidencias
+![Escenario de impacto comercial](docs/dashboard_impacto.png)
 
-![Evidencia 01 - Entorno](evidencias/evidencia_01_entorno.png)
+La estimación comercial compara el precio de bolsa promedio mensual con el valor registrado en ventas tipo Contrato; no equivale al costo contable de compra ni incorpora perfiles horarios, coberturas o cargos. Correlación no implica causalidad. Las limitaciones completas se describen en el informe.
 
-![Evidencia 02 - Repositorio](evidencias/evidencia_02_repositorio.png)
+Dashboard publicado: [Abrir Observatorio de Energía y Clima en Streamlit](https://pi4-observatorio-energia-sysgit-mdfo2unay7tez9pv3io2hm.streamlit.app/).
 
-![Evidencia 03 - Repositorio](evidencias/evidencia_03_repositorio.png)
+La aplicación tiene filtros globales de periodo y dimensiones. La app publicada usa el snapshot Parquet de Oro incluido en `data/gold/parquet/`; las credenciales de las fuentes no se requieren para ejecutar el dashboard.
 
-![Evidencia 04 - Repositorio](evidencias/evidencia_04_repositorio.png)
+## Informe de hallazgos
 
-![Evidencia 05 - Repositorio](evidencias/evidencia_05_repositorio.png)
+Informe de 9 páginas dirigido a la gerencia de EnerAndes: [`docs/informe_final.pdf`](docs/informe_final.pdf). Se genera desde los datos Oro mediante `python -m src.generar_informe`.
 
-![Evidencia 06 - Repositorio](evidencias/evidencia_06_repositorio.png)
+## Hallazgos principales
 
-![Evidencia 07 - Repositorio](evidencias/evidencia_07_repositorio.png)
+Las cifras vigentes se calculan al generar el informe con la base Oro local. Como referencia del perfil disponible: Medellín concentra la mayor energía de ventas, la compra por Contrato representa cerca del 77,9 % del volumen de ventas integrado y la demanda promedio registra su pico en la hora 20. Revise las fechas de corte y filtros antes de usar estas referencias en decisiones.
+
+## Uso de IA
+
+Se usaron Gemini como apoyo para estructurar la guía de evidencias, y Copilot (asistente de programación en VS Code) como apoyo para implementar y documentar el dashboard, pruebas, automatización e informe. El equipo debe validar los cálculos contra la capa Oro y asumir la autoría y revisión del entregable; no se envían claves a modelos ni se almacenan secretos en el repositorio.
+
+## Limitaciones y pendientes de entrega individual
+
+- Los análisis de lluvia cubren estaciones IDEAM de Antioquia desde 2025 y no representan directamente la precipitación de cada cuenca.
+- El historial XM de volumen útil se solicita desde 2015 para poder comparar episodios, sujeto a disponibilidad de la API. Compruebe la cobertura efectiva en el PDF y el reporte de calidad.
+- El conjunto de datos disponible llega hasta septiembre de 2026; 2026 es parcial.
+- Las recomendaciones son descriptivas y deben complementarse con contratos, cargos, curvas de demanda y validación financiera antes de cambiar la estrategia de compra.
+- La evidencia de ejecuciones exitosas, el tag `final`, los commits/PR personales, la captura del tablero y el enlace de publicación requieren acciones reales desde la cuenta y el repositorio del estudiante. No se simulan en este README.
+
+## Evidencias de GitHub Actions
+
+Consulte la pestaña [Actions](https://github.com/josedav-17/pi4-observatorio-energia-sys/actions). La etiqueta `final` y el historial de ejecuciones deben verificarse en el repositorio público después de ejecutar y publicar los cambios.

@@ -1,0 +1,61 @@
+name: Pipeline de energía y clima
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Extraer capa Bronce
+        run: python -m src.pipeline
+
+      - name: Limpiar Plata y construir Oro con dbt
+        run: python -m src.transformar
+
+      - name: Ejecutar pruebas
+        run: python -m pytest -q
+
+      - name: Exportar tablas Oro a Parquet
+        run: python -m src.export_gold --output-dir data/gold/parquet
+
+      - name: Generar informe de hallazgos
+        run: python -m src.generar_informe
+
+      - name: Publicar Parquet de Oro
+        uses: actions/upload-artifact@v4
+        with:
+          name: capa-oro-parquet
+          path: data/gold/parquet/*.parquet
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar informe PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-hallazgos
+          path: docs/informe_final.pdf
+          if-no-files-found: error
+          retention-days: 30
