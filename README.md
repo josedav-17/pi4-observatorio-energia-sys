@@ -98,7 +98,9 @@ Capturas del dashboard Streamlit:
 
 La estimación comercial compara el precio de bolsa promedio mensual con el valor registrado en ventas tipo Contrato; no equivale al costo contable de compra ni incorpora perfiles horarios, coberturas o cargos. Correlación no implica causalidad. Las limitaciones completas se describen en el informe.
 
-La aplicación tiene filtros globales de periodo y dimensiones. Para una publicación, despliegue `dashboard/app.py` en Streamlit Community Cloud y configure la ubicación de los datos Oro; las credenciales de las fuentes no se requieren para ejecutar el dashboard.
+Dashboard publicado: [Abrir Observatorio de Energía y Clima en Streamlit](https://pi4-observatorio-energia-sysgit-mdfo2unay7tez9pv3io2hm.streamlit.app/).
+
+La aplicación tiene filtros globales de periodo y dimensiones. La app publicada usa el snapshot Parquet de Oro incluido en `data/gold/parquet/`; las credenciales de las fuentes no se requieren para ejecutar el dashboard.
 
 ## Informe de hallazgos
 
