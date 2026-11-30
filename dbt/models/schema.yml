@@ -93,6 +93,18 @@ models:
         tests: [not_null]
       - name: demanda_kwh
         tests: [not_null]
+  - name: fact_hidrologia_diaria
+    description: "Grano: día calendario con volumen útil, aportes y fase ENSO."
+    columns:
+      - name: fecha_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('dim_fecha')
+              field: fecha_key
+      - name: volumen_util_pct
+        tests: [not_null]
   - name: fact_generacion_recurso
     description: "Grano: fecha, hora y recurso generador XM."
     tests:
@@ -115,3 +127,26 @@ models:
         tests: [not_null]
       - name: generacion_kwh
         tests: [not_null]
+      - name: categoria_generacion
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["Hidráulica", "Térmica", "Solar", "Eólica", "Otras"]
+  - name: fact_clima_diario
+    description: "Grano: día-estación IDEAM con lluvia y temperatura disponibles."
+    tests:
+      - unique_combination_of_columns:
+          combination_of_columns: [fecha_key, estacion_key]
+    columns:
+      - name: fecha_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_fecha')
+              field: fecha_key
+      - name: estacion_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_estacion')
+              field: codigo_estacion

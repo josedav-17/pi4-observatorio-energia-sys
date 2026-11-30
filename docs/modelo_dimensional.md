@@ -2,11 +2,11 @@
 
 ## Diagrama entidad-relación
 
-# Claves de tiempo: fecha_key sigue el formato entero YYYYMMDD. Para las ventas mensuales se toma el primer día del mes (YYYYMM01). dim_fecha abarca todos los días calendario ## de los años con ventas registradas e incluye la fase ENSO correspondiente según el mes central del trimestre móvil ONI (ej. DJF → enero).
+# Claves de tiempo: fecha_key sigue el formato entero YYYYMMDD. Para las ventas mensuales se toma el primer día del mes (YYYYMM01). dim_fecha cubre el rango de ventas y la serie histórica de embalses e incluye fase ENSO según el mes central del trimestre móvil ONI (ej. DJF → enero).
 
 ## Geografía: Se toma DIVIPOLA (filtrado a Antioquia) como tabla maestra de municipios. Tanto las ventas de EnerAndes como las estaciones del IDEAM cruzan contra este código oficial; los registros cuyo municipio no logra homologarse quedan en cuarentena en Plata y no pasan a Oro.
 
-## Alcance de hechos: Las series climáticas diarias del IDEAM y el índice ONI mensual se mantienen en Plata y como dimensiones de apoyo (dim_estacion, dim_enso) sin forzar una ## tabla de hechos adicional.
+## Alcance de hechos: Oro integra mercado horario, hidrología diaria, clima diario por estación, ventas mensuales y generación por recurso. fact_clima_diario combina lluvia y temperaturas cuando existen observaciones de la misma estación y fecha.
 
 ## Pruebas: dbt valida unicidad, valores no nulos e integridad referencial en todas las llaves primarias y foráneas del modelo. -
 
@@ -16,6 +16,9 @@ erDiagram
     DIM_FECHA ||--o{ FACT_VENTAS_MENSUAL : fecha_key
     DIM_MUNICIPIO ||--o{ FACT_VENTAS_MENSUAL : municipio_key
     DIM_FECHA ||--o{ FACT_MERCADO_HORARIO : fecha_key
+    DIM_FECHA ||--o{ FACT_HIDROLOGIA_DIARIA : fecha_key
+    DIM_FECHA ||--o{ FACT_CLIMA_DIARIO : fecha_key
+    DIM_ESTACION ||--o{ FACT_CLIMA_DIARIO : estacion_key
     DIM_FECHA ||--o{ FACT_GENERACION_RECURSO : fecha_key
     DIM_RECURSO ||--o{ FACT_GENERACION_RECURSO : recurso_key
     DIM_FECHA {
@@ -74,6 +77,22 @@ erDiagram
         int hora
         string recurso_key FK
         double generacion_kwh
+    }
+    FACT_HIDROLOGIA_DIARIA {
+        int fecha_key FK
+        double volumen_util_pct
+        double aportes_mwh
+        double oni
+        string fase_enso
+    }
+    FACT_CLIMA_DIARIO {
+        int fecha_key FK
+        string estacion_key FK
+        string codigo_municipio
+        double precipitacion_mm
+        double temperatura_media_c
+        double temperatura_minima_c
+        double temperatura_maxima_c
     }
 
 

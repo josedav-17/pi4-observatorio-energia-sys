@@ -1,6 +1,6 @@
 # Reporte de calidad de datos — EA2
 
-Última ejecución: 2026-11-12T03:17:03+00:00.
+Última ejecución: 2026-11-29T23:44:40+00:00.
 
 Generado automáticamente por `python -m src.transformar`. En las tablas, **Antes** es el número de filas evaluadas por la regla y **Después** el número que la supera. Las filas no corregibles se guardan en `data/silver/cuarentena_<fuente>.parquet` con la columna `motivo`.
 
@@ -15,7 +15,7 @@ Generado automáticamente por `python -m src.transformar`. En las tablas, **Ante
 | noaa_oni | 920 | 920 | 0 | 0 |
 | xm_aportes_hidricos | 1,004 | 1,004 | 0 | 0 |
 | xm_demanda | 24,096 | 24,096 | 0 | 0 |
-| xm_embalses | 1,004 | 1,004 | 0 | 0 |
+| xm_embalses | 4,291 | 4,291 | 0 | 0 |
 | xm_generacion_recurso | 8,408,664 | 5,935,449 | 2,473,215 | 0 |
 | xm_listado_recursos | 2,493 | 2,491 | 2 | 0 |
 | xm_precio_bolsa | 24,096 | 24,096 | 0 | 0 |
@@ -112,8 +112,8 @@ Cada fuente tiene su propia tabla. Las reglas y los conteos de Antes/Después se
 
 | Problema detectado | Regla aplicada | Antes (filas) | Después (filas) |
 |---|---|---:|---:|
-| Fecha y medida diaria inválidas | Convertir la fecha y Validar porcentaje de embalses entre 0–100; aportes hídricos no negativos. | 1,004 | 1,004 |
-| Filas diarias con fecha duplicada | Conservar una fila por fecha y guardar duplicados en cuarentena. | 1,004 | 1,004 |
+| Fecha y medida diaria inválidas | Convertir la fecha y Validar porcentaje de embalses entre 0–100; aportes hídricos no negativos. | 4,291 | 4,291 |
+| Filas diarias con fecha duplicada | Conservar una fila por fecha y guardar duplicados en cuarentena. | 4,291 | 4,291 |
 
 ### xm_generacion_recurso
 

@@ -3,6 +3,7 @@ from pathlib import Path
 
 FECHA_INICIO = date(2024, 1, 1)
 FECHA_FIN = date(2026, 9, 30)
+FECHA_INICIO_EMBALSES = date(2015, 1, 1)
 
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_INSUMOS = RAIZ / "data" / "insumos"
