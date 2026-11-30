@@ -30,7 +30,7 @@ Limpieza Pandera → Plata (Parquet + cuarentena + reporte)
              ▼
 dbt build → Oro (DuckDB: hechos y dimensiones)
              ├── Dashboard interactivo Streamlit: dashboard/app.py
-             ├── Informe PDF: docs/informe_final.pdf
+             ├── Informe PDF: docs/Cardona_JoseDavid_EA2_Final.pdf
              └── exportación Parquet: artefacto de GitHub Actions
 ```
 
@@ -104,7 +104,7 @@ La aplicación tiene filtros globales de periodo y dimensiones. La app publicada
 
 ## Informe de hallazgos
 
-Informe de 9 páginas dirigido a la gerencia de EnerAndes: [`docs/informe_final.pdf`](docs/informe_final.pdf). Se genera desde los datos Oro mediante `python -m src.generar_informe`.
+Informe editado de 6 páginas dirigido a la gerencia de EnerAndes: [`docs/Cardona_JoseDavid_EA2_Final.pdf`](docs/Cardona_JoseDavid_EA2_Final.pdf).
 
 ## Hallazgos principales
 
